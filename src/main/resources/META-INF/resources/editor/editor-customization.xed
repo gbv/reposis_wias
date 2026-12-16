@@ -44,9 +44,23 @@
     <xed:include ref="comment" />
   </xed:template>
 
+  <!-- Fork of genres.publication.common without standalone check;
+       uses year.issued.required instead of year.issued.
+  -->
   <xed:template id="genres.preprint">
-    <xed:include ref="genres.publication.common" />
-    <xed:include ref="year.issued.required"/>
+    <xed:include ref="title.original" />
+    <xed:include ref="author.repeated" />
+    <xed:include ref="year.issued.required" />
+    <xed:include ref="extent" />
+    <xed:include ref="language" />
+    <xed:include ref="identifier.managed" />
+    <xed:include ref="doi.handle.urn.repeated" />
+    <xed:include ref="sdnb.repeat" />
+    <xed:include ref="subject.simple" />
+    <xed:include ref="abstract.simple" />
+    <xed:include ref="rights" />
+    <xed:include ref="institutes" />
+    <xed:include ref="comment" />
   </xed:template>
 
   <xed:template id="genres.event">
