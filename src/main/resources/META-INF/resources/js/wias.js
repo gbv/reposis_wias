@@ -1,3 +1,43 @@
+function loadBootstrapSelect() {
+  const cssUrl = 'https://cdn.jsdelivr.net/npm/bootstrap-select@1.13.18/dist/css/bootstrap-select.min.css';
+  const jsUrl = 'https://cdn.jsdelivr.net/npm/bootstrap-select@1.13.18/dist/js/bootstrap-select.min.js';
+
+  function loadCSS(url) {
+    return new Promise((resolve, reject) => {
+      if (document.querySelector(`link[href="${url}"]`)) {
+        resolve();
+        return;
+      }
+
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = url;
+      link.onload = resolve;
+      link.onerror = reject;
+      document.head.appendChild(link);
+    });
+  }
+
+  function loadJS(url) {
+    return new Promise((resolve, reject) => {
+      if ($.fn.selectpicker) {
+        resolve();
+        return;
+      }
+
+      const script = document.createElement('script');
+      script.src = url;
+      script.onload = resolve;
+      script.onerror = reject;
+      document.head.appendChild(script);
+    });
+  }
+
+  return Promise.all([
+    loadCSS(cssUrl),
+    loadJS(jsUrl)
+  ]);
+}
 
 $(document).ready(function() {
 
@@ -37,14 +77,18 @@ $(document).ready(function() {
       }
 
   });
-  $('select[class*="autocomplete"]').selectpicker({
-    liveSearch:true,
-    liveSearchNormalize:true,
-    virtualScroll:true,
-    showSubtext:true,
-    size:10,
-    dropupAuto: false
-  });
+  if ($('select[class*="autocomplete"]').length > 0) {
+    loadBootstrapSelect().then(() => {
+      $('select[class*="autocomplete"]').selectpicker({
+        liveSearch: true,
+        liveSearchNormalize: true,
+        virtualScroll: true,
+        showSubtext: true,
+        size: 10,
+        dropupAuto: false
+      });
+    });
+  }
 
   // --- Preprint series: lock volume field ---
   var PREPRINT_SERIES_ID = wiasConf.preprintSeriesId || '';
