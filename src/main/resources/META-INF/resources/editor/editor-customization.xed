@@ -48,11 +48,8 @@
   <xed:template id="genres.preprint">
     <xed:include ref="title.original" />
     <xed:include ref="author.repeated" />
-    <xed:if test="$host='standalone'">
-      <!-- <xed:remove ref="year.issued" /> -->
-      <xed:include ref="year.issued.required" />
-      <xed:include ref="extent" />
-    </xed:if>
+    <xed:include ref="year.issued.required" />
+    <xed:include ref="extent" />
     <xed:include ref="language" />
     <xed:include ref="identifier.managed" />
     <xed:include ref="doi.handle.urn.repeated" />
