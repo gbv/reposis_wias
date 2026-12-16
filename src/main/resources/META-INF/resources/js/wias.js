@@ -40,7 +40,9 @@ function loadBootstrapSelect() {
 }
 
 async function loadWiasConfig() {
-  const response = await fetch(webApplicationBaseURL + "doi/config.json");
+  const response = await fetch(
+    new URL("doi/config.json", webApplicationBaseURL)
+  );
   if (!response.ok) {
     throw new Error("Failed to load DOI configuration: " + response.status);
   }
@@ -50,11 +52,11 @@ async function loadWiasConfig() {
 function getRelatedItemId(genre, config) {
   switch (genre) {
     case "preprint":
-      return config.preprintSeriesId;
+      return config["WIAS.PostProcessor.PreprintSeriesId"];
     case "report":
-      return config.reportSeriesId;
+      return config["MCR.PI.Generator.DOIGenerator.ReportSeriesId"];
     case "technical_report":
-      return config.techReportSeriesId;
+      return config["MCR.PI.Generator.DOIGenerator.TechReportSeriesId"];
     default:
       return null;
   }
@@ -72,6 +74,7 @@ function addRelatedItem(form, relatedItemId) {
     input.type = "hidden";
     input.name = name;
     input.value = value;
+    input.dataset.wiasRelatedItem = "true";
     form.appendChild(input);
   }
 }
@@ -79,7 +82,9 @@ function addRelatedItem(form, relatedItemId) {
 function updateVolumeForSeries(seriesId, preprintSeriesId) {
   const seriesInput = document.querySelector("#relItem-series");
   const fieldset = seriesInput?.closest("fieldset.mir-relatedItem");
-  const volumeInput = fieldset?.querySelector(".mir-modspart input[type='text']");
+  const volumeInput = fieldset?.querySelector(
+    ".mir-modspart input[type='text']"
+  );
   if (!volumeInput) {
     return;
   }
@@ -101,7 +106,7 @@ function initSeriesVolume(config) {
     if (seriesInput.length > 0) {
       updateVolumeForSeries(
         seriesInput.val(),
-        config.preprintSeriesId
+        config["WIAS.PostProcessor.PreprintSeriesId"]
       );
     }
   };
@@ -113,12 +118,13 @@ async function initPublicationForm() {
     return;
   }
   const config = await loadWiasConfig();
-  form.querySelector(".btn-primary").addEventListener("click", event => {
-    event.preventDefault();
-    const genre = form.querySelector("#genre").value;
+  form.addEventListener("submit", () => {
+    const genre = form.querySelector("#genre")?.value;
     const relatedItemId = getRelatedItemId(genre, config);
+    form.querySelectorAll("[data-wias-related-item]").forEach(input => {
+      input.remove();
+    });
     addRelatedItem(form, relatedItemId);
-    form.requestSubmit();
   });
   initSeriesVolume(config);
 }
