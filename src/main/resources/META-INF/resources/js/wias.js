@@ -49,6 +49,19 @@ async function loadWiasConfig() {
   return response.json();
 }
 
+let wiasConfig = null;
+let wiasConfigPromise = null;
+
+function getWiasConfig() {
+  if (!wiasConfigPromise) {
+    wiasConfigPromise = loadWiasConfig().then(config => {
+      wiasConfig = config;
+      return config;
+    });
+  }
+  return wiasConfigPromise;
+}
+
 function getRelatedItemId(genre, config) {
   switch (genre) {
     case "preprint":
@@ -79,58 +92,85 @@ function addRelatedItem(form, relatedItemId) {
   }
 }
 
-function updateVolumeForSeries(seriesId, preprintSeriesId) {
-  const seriesInput = document.querySelector("#relItem-series");
-  const fieldset = seriesInput?.closest("fieldset.mir-relatedItem");
+function setRelatedItem(form, config) {
+  form.querySelectorAll("[data-wias-related-item]").forEach(input => {
+    input.remove();
+  });
+  const genre = form.querySelector("#genre")?.value;
+  addRelatedItem(form, getRelatedItemId(genre, config));
+}
+
+function updateVolumeForSeries(seriesInput, preprintSeriesId) {
+  const fieldset = seriesInput.closest("fieldset.mir-relatedItem");
   const volumeInput = fieldset?.querySelector(
     ".mir-modspart input[type='text']"
   );
   if (!volumeInput) {
     return;
   }
-  const isPreprintSeries = seriesId === preprintSeriesId;
+  if (volumeInput.readOnly && !volumeInput.hasAttribute("data-wias-locked")) {
+    return;
+  }
+  const isPreprintSeries = seriesInput.value === preprintSeriesId;
   if (isPreprintSeries) {
     volumeInput.value = "";
   }
-  volumeInput.disabled = isPreprintSeries;
+  volumeInput.readOnly = isPreprintSeries;
+  volumeInput.toggleAttribute("data-wias-locked", isPreprintSeries);
 }
 
-function initSeriesVolume(config) {
+function unlockVolumeOnReset(event) {
+  const fieldset = event.target.closest(".relItem-reset")
+    ?.closest("fieldset.mir-relatedItem");
+  fieldset?.querySelectorAll("[data-wias-locked]").forEach(input => {
+    input.readOnly = false;
+    input.removeAttribute("data-wias-locked");
+  });
+}
+
+function initSeriesVolume() {
   if (typeof fillFieldset !== "function") {
     return;
   }
   const originalFillFieldset = fillFieldset;
   fillFieldset = function(fieldset, xml) {
     originalFillFieldset.apply(this, arguments);
-    const seriesInput = fieldset.find("#relItem-series");
-    if (seriesInput.length > 0) {
-      updateVolumeForSeries(
-        seriesInput.val(),
-        config["WIAS.PostProcessor.PreprintSeriesId"]
-      );
+    const seriesInput = fieldset.find("#relItem-series").get(0);
+    if (!seriesInput) {
+      return;
     }
+    getWiasConfig()
+      .then(config => updateVolumeForSeries(
+        seriesInput,
+        config["WIAS.PostProcessor.PreprintSeriesId"]
+      ))
+      .catch(console.error);
   };
+  document.addEventListener("click", unlockVolumeOnReset);
 }
 
-async function initPublicationForm() {
+function initPublicationForm() {
   const form = document.getElementById("submit_publication");
   if (!form) {
     return;
   }
-  const config = await loadWiasConfig();
-  form.addEventListener("submit", () => {
-    const genre = form.querySelector("#genre")?.value;
-    const relatedItemId = getRelatedItemId(genre, config);
-    form.querySelectorAll("[data-wias-related-item]").forEach(input => {
-      input.remove();
-    });
-    addRelatedItem(form, relatedItemId);
+  getWiasConfig().catch(console.error);
+  form.addEventListener("submit", event => {
+    if (wiasConfig) {
+      setRelatedItem(form, wiasConfig);
+      return;
+    }
+    event.preventDefault();
+    getWiasConfig()
+      .then(config => setRelatedItem(form, config))
+      .catch(console.error)
+      .finally(() => form.submit());
   });
-  initSeriesVolume(config);
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  initPublicationForm().catch(console.error);
+  initPublicationForm();
+  initSeriesVolume();
 });
 
 $(document).ready(function() {
@@ -153,7 +193,7 @@ $(document).ready(function() {
         size: 10,
         dropupAuto: false
       });
-    });
+    }).catch(console.error);
   }
 
 });
