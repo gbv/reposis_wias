@@ -146,7 +146,7 @@ function initSeriesVolume() {
       ))
       .catch(console.error);
   };
-  document.addEventListener("click", unlockVolumeOnReset);
+  document.addEventListener("click", unlockVolumeOnReset, true);
 }
 
 function initPublicationForm() {
